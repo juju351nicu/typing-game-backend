@@ -17,7 +17,7 @@ AWS EC2上でNginxとsystemdを使って公開し、GitHub Pagesのフロント�
 | 分類 | 技術 |
 | --- | --- |
 | 言語 / ビルド | Java 25, Maven |
-| フレームワーク | Spring Boot 4.1.1, Spring Web MVC, Doma 3, Bean Validation, Lombok |
+| フレームワーク | Spring Boot 4.1.4, Spring Web MVC, Doma 3, Bean Validation, Lombok |
 | 認証 | Spring Security, OAuth2 Resource Server (JWT), JOSE |
 | データベース | MySQL 8.4 (Docker Compose), Flyway |
 | API仕様 | springdoc-openapi / Swagger UI |
@@ -42,6 +42,29 @@ AWS EC2上でNginxとsystemdを使って公開し、GitHub Pagesのフロント�
 ```
 
 Spring Bootは `127.0.0.1` にbindし、外部からのアクセスはNginx経由のみに限定しています。
+
+## Vueを同梱したJAR
+
+Java 25とNode.js 24.11以降をPATHに用意し、`typingGame` と `typing-game-backend` を同じ親ディレクトリに置きます。バックエンドのディレクトリで実行します。
+
+```bash
+./mvnw -Pwith-frontend clean package
+docker compose up -d mysql
+java -jar target/with-frontend/typing-game-backend-0.0.1-SNAPSHOT.jar
+```
+
+`http://localhost:8091/` でゲームを開けます。ビルド時にMavenが `npm ci` と `npm run build:jar` を実行し、Vueの成果物をJAR内の `BOOT-INF/classes/static/` に配置します。起動に必要なのはJava、JAR、接続先MySQLです。フロントエンドを別の場所にcheckoutした場合はビルド時に `-Dfrontend.directory=/path/to/typingGame` を指定できます。
+
+| 比較項目 | Vue同梱JAR | GitHub PagesとNginx経由のAPI |
+| --- | --- | --- |
+| Vueの配信元 | Spring Bootのルート `/` | GitHub Pagesの `/typingGame/` |
+| ブラウザのAPI接続先 | 同一オリジンの `/api/` | `https://api.clipdev.jp/api/` |
+| ビルド | Mavenの `with-frontend` プロファイルで同梱JARを作成 | フロントは `npm run build`、APIは `./mvnw clean package` で別々に作成 |
+| 更新 | 画面とAPIをJAR単位で配布 | 画面とAPIを個別に配布 |
+
+同梱JARは生成されたルート一覧から画面の直リンクと再読み込みを処理します。例えば `/scoresBoard` と `/guide/npm-audit-vite-lockfile` を直接開けます。APIの認可は従来どおり適用されます。本番で起動する場合は下の本番設定を使います。
+
+2026-12-22にChromiumと専用のMySQL 8.4で、トップページ、記事直リンクと再読み込み、ランキングの2ページ目、ログインと再読み込み後の認証復元を確認しました。同梱JARで未認証の保護APIは401、存在しないアセットは404になりました。通常のAPI専用JARでもランキングAPIと別オリジン用のCORS応答を確認しました。公開環境のEC2 APIへのHTTPS接続は確認時にタイムアウトしています。
 
 ## 主な機能
 
@@ -183,6 +206,10 @@ APP_CORS_ALLOWED_ORIGINS=...
 ```
 
 EC2上での配置、systemdのユニット定義、Nginxの設定などの運用手順は、公開リポジトリ外で管理しています。
+
+### 依存関係監査（2026-12-22）
+
+`./mvnw -B dependency:tree` で解決されたcompile、runtime、testの依存130件をOSVで照合しました。Spring Boot 4.1.1では組み込みTomcatとJackson 2・3から12種類のアドバイザリを検出し、Boot 4.1.4への更新後は0件でした。[Springのリリース一覧](https://spring.io/projects/) [Tomcat 11のセキュリティ情報](https://tomcat.apache.org/security-11.html)
 
 ## API
 

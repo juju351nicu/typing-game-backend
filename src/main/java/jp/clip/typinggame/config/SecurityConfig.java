@@ -19,6 +19,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jp.clip.typinggame.enums.UserRoleEnum;
@@ -37,6 +38,7 @@ public class SecurityConfig {
 
     /** JWTのsubjectに設定したユーザーIDからログインユーザー情報を復元するサービスです。 */
     private final LoginUserDetailsService loginUserDetailsService;
+    private final BundledFrontendConfig bundledFrontend;
 
     /**
      * APIごとの認証・認可ルールを設定します。
@@ -64,13 +66,21 @@ public class SecurityConfig {
 
         // 公開APIと認証必須APIを分け、/api/me/** などはJWT認証を要求します。
         // /api/admin/** は管理者だけが呼び出せます。管理用APIはこのパス配下に置きます。
-        http.authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/users", "/api/auth/login").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/rankings/**").permitAll()
-                .requestMatchers("/api/admin/**").hasRole(UserRoleEnum.ADMIN.name())
-                .anyRequest().authenticated());
+        http.authorizeHttpRequests(auth -> {
+            auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                    .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/users", "/api/auth/login").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/rankings/**").permitAll()
+                    .requestMatchers("/api/admin/**").hasRole(UserRoleEnum.ADMIN.name())
+                    .requestMatchers("/api/**").authenticated();
+            if (!bundledFrontend.publicPaths().isEmpty()) {
+                String[] frontendPaths = bundledFrontend.publicPaths().toArray(String[]::new);
+                auth.requestMatchers(HttpMethod.GET, frontendPaths).permitAll()
+                        .requestMatchers(HttpMethod.HEAD, frontendPaths).permitAll()
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
+            }
+            auth.anyRequest().authenticated();
+        });
 
         return http.build();
     }

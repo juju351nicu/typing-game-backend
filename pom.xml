@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.1</version>
+		<version>4.1.4</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>jp.clip</groupId>
@@ -15,6 +15,7 @@
 	<description>Backend API for typingGame</description>
 	<properties>
 		<java.version>25</java.version>
+		<typing.build.directory>${project.basedir}/target</typing.build.directory>
 		<doma.version>3.14.1</doma.version>
 		<doma-spring-boot.version>3.0.0</doma-spring-boot.version>
 	</properties>
@@ -111,6 +112,7 @@
 	</dependencies>
 
 	<build>
+		<directory>${typing.build.directory}</directory>
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
@@ -196,5 +198,55 @@
 			</plugin>
 		</plugins>
 	</build>
+
+	<profiles>
+		<profile>
+			<id>with-frontend</id>
+			<properties>
+				<typing.build.directory>${project.basedir}/target/with-frontend</typing.build.directory>
+				<frontend.directory>${project.basedir}/../typingGame</frontend.directory>
+			</properties>
+			<build>
+				<resources>
+					<resource>
+						<directory>src/main/resources</directory>
+					</resource>
+					<resource>
+						<directory>${frontend.directory}/dist-spring-boot</directory>
+						<targetPath>static</targetPath>
+					</resource>
+				</resources>
+				<plugins>
+					<plugin>
+						<groupId>org.codehaus.mojo</groupId>
+						<artifactId>exec-maven-plugin</artifactId>
+						<version>3.6.3</version>
+						<configuration>
+							<workingDirectory>${frontend.directory}</workingDirectory>
+							<executable>npm</executable>
+						</configuration>
+						<executions>
+							<execution>
+								<id>install-frontend-dependencies</id>
+								<phase>generate-resources</phase>
+								<goals><goal>exec</goal></goals>
+								<configuration>
+									<arguments><argument>ci</argument></arguments>
+								</configuration>
+							</execution>
+							<execution>
+								<id>build-frontend</id>
+								<phase>generate-resources</phase>
+								<goals><goal>exec</goal></goals>
+								<configuration>
+									<arguments><argument>run</argument><argument>build:jar</argument></arguments>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 
 </project>

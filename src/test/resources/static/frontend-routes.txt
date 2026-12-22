@@ -1,0 +1,2 @@
+scoresBoard
+guide/bundled-frontend
