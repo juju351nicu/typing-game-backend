@@ -38,14 +38,18 @@ public class SecurityConfig {
 
     /** JWTのsubjectに設定したユーザーIDからログインユーザー情報を復元するサービスです。 */
     private final LoginUserDetailsService loginUserDetailsService;
+
+    /** 同梱したVueアプリの画面や静的ファイルを公開するパスの設定です。 */
     private final BundledFrontendConfig bundledFrontend;
 
     /**
-     * APIごとの認証・認可ルールを設定します。
+     * 公開API、ログインが必要なAPI、管理者向けAPIのアクセス条件を設定します。
      *
-     * @param http HTTPセキュリティ設定
-     * @return セキュリティフィルターチェーン
-     * @throws Exception 設定に失敗した場合
+     * Vue同梱JARでは、公開パスへのGETとHEADも認証なしで許可します。
+     *
+     * @param http リクエストの認証・認可を設定するビルダー
+     * @return JWT認証とURLごとのアクセス条件を適用するフィルターチェーン
+     * @throws Exception フィルターチェーンを組み立てられない場合
      */
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -77,6 +81,7 @@ public class SecurityConfig {
                 String[] frontendPaths = bundledFrontend.publicPaths().toArray(String[]::new);
                 auth.requestMatchers(HttpMethod.GET, frontendPaths).permitAll()
                         .requestMatchers(HttpMethod.HEAD, frontendPaths).permitAll()
+                        // 静的ファイルが見つからないときは、内部エラー処理を通して404を返します。
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
             }
             auth.anyRequest().authenticated();

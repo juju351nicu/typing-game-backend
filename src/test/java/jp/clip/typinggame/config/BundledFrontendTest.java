@@ -15,6 +15,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+/**
+ * テスト用のHTMLと静的ファイルを使って、Vue同梱JARの画面配信とAPIの認可を確認するテストです。
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -24,6 +27,11 @@ class BundledFrontendTest {
     @Autowired
     private MockMvc mockMvc;
 
+    /**
+     * トップページと記事のURLがVueの入口HTMLに転送され、存在しない静的ファイルには404を返すことを確認します。
+     *
+     * @throws Exception MockMvc実行時に例外が発生した場合
+     */
     @Test
     @DisplayName("画面とアセットを認証なしで配信し、登録済みの直リンクをVueへ渡す")
     void servesPublicFrontendAndForwardsKnownRoutes() throws Exception {
@@ -36,6 +44,12 @@ class BundledFrontendTest {
         mockMvc.perform(get("/assets/missing.js")).andExpect(status().isNotFound());
     }
 
+    /**
+     * ランキングAPIは公開され、未ログインの利用者による個人・管理者向けAPIの呼び出しと
+     * 画面URLへのPOSTは拒否されることを確認します。
+     *
+     * @throws Exception MockMvc実行時に例外が発生した場合
+     */
     @Test
     @DisplayName("画面の公開範囲を広げてもAPIと書き込みの認可を維持する")
     void preservesApiAuthorization() throws Exception {
