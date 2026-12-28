@@ -58,7 +58,7 @@ java -jar target/with-frontend/typing-game-backend-0.0.1-SNAPSHOT.jar
 | 比較項目 | Vue同梱JAR | GitHub PagesとNginx経由のAPI |
 | --- | --- | --- |
 | Vueの配信元 | Spring Bootのルート `/` | GitHub Pagesの `/typingGame/` |
-| ブラウザのAPI接続先 | 同一オリジンの `/api/` | `https://api.clipdev.jp/api/` |
+| ブラウザのAPI接続先 | 同一オリジンの `/api/` | `https://api.limapul.com/api/` |
 | ビルド | Mavenの `with-frontend` プロファイルで同梱JARを作成 | フロントは `npm run build`、APIは `./mvnw clean package` で別々に作成 |
 | 更新 | 画面とAPIをJAR単位で配布 | 画面とAPIを個別に配布 |
 
@@ -156,9 +156,9 @@ src/main/resources/db/vendor/mysql     MySQL専用migration
 DBアクセスにはDoma 3を使い、SQLはJavaのアノテーションではなくSQLファイルに書きます。
 
 ```text
-src/main/java/jp/clip/typinggame/dao                   DAOインターフェース
-src/main/java/jp/clip/typinggame/entity                Doma Entity
-src/main/resources/META-INF/jp/clip/typinggame/dao     DAOのメソッドごとのSQLファイル
+src/main/java/com/limapul/typinggame/dao                DAOインターフェース
+src/main/java/com/limapul/typinggame/entity             Doma Entity
+src/main/resources/META-INF/com/limapul/typinggame/dao  DAOのメソッドごとのSQLファイル
 ```
 
 - SQLファイルはコンパイル時に注釈処理で検査されるため、DAOの引数名とSQLのバインド変数が合わない場合はビルドで気づけます。

@@ -8,7 +8,7 @@
 		<version>4.1.4</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>jp.clip</groupId>
+	<groupId>com.limapul</groupId>
 	<artifactId>typing-game-backend</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>typing-game-backend</name>
